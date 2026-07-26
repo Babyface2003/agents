@@ -1,0 +1,44 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  parser_agent:
+    build:
+      context: .
+      dockerfile: agents/parser_agent/Dockerfile
+    environment:
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+    restart: always
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  rag_agent:
+    build:
+      context: .
+      dockerfile: agents/rag_agent/Dockerfile
+    environment:
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+    restart: always
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  executor_agent:
+    build:
+      context: .
+      dockerfile: agents/executor_agent/Dockerfile
+    environment:
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+    restart: always
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
